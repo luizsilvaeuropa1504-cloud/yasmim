@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Encontre o Coração</title>
+<style>
+:root {
+  --bg1: #1a0011;
+  --bg2: #2d001a;
+  --bg3: #3d0025;
+  --color1: #ff88bb;
+  --color2: #ffaacc;
+  --color3: #ff3366;
+  --color4: #ff6699;
+  --color5: #ff0055;
+  --glow: rgba(255,50,100,0.5);
+  --text: #ff88bb;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: linear-gradient(135deg, #1a0011, #2d001a, #1a0011);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+.game-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  max-width: 800px;
+  max-height: 900px;
+  background: radial-gradient(ellipse at center, #3d0025, #1a0011);
+  overflow: hidden;
+  touch-action: none;
+}
+
+/* Start screen */
+.start-screen {
+  position: absolute; inset: 0; z-index: 40;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 30px; text-align: center;
+  background: radial-gradient(ellipse at center, #3d0025, #1a0011);
+  transition: opacity 0.8s ease;
+}
+.start-screen.hidden { opacity: 0; pointer-events: none; }
+.start-bg-hearts { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.start-bg-heart { position: absolute; font-size: 20px; opacity: 0.15; animation: floatStartHeart linear infinite; }
+@keyframes floatStartHeart {
+  0% { transform: translateY(100vh) rotate(0deg) scale(0.3); opacity: 0; }
+  10% { opacity: 0.15; }
+  90% { opacity: 0.15; }
+  100% { transform: translateY(-10vh) rotate(720deg) scale(1); opacity: 0; }
+}
+.start-content { position: relative; z-index: 1; }
+.start-title-heart { font-size: 72px; display: block; margin-bottom: 10px; animation: heartBeat 1.5s ease infinite; }
+.start-title { color: #ff88bb; font-size: 36px; font-weight: 700; text-shadow: 0 0 40px rgba(255,100,150,0.4); margin-bottom: 12px; }
+.start-subtitle { color: #ff88aa; font-size: 16px; opacity: 0.7; margin-bottom: 40px; line-height: 1.5; }
+.btn-start { background: linear-gradient(135deg,#ff3366,#ff6699); color: white; border: none; padding: 18px 60px; font-size: 22px; border-radius: 50px; cursor: pointer; font-weight: 700; letter-spacing: 2px; transition: transform 0.3s, box-shadow 0.3s; box-shadow: 0 4px 35px rgba(255,50,100,0.5); text-transform: uppercase; }
+.btn-start:hover { transform: scale(1.08); box-shadow: 0 8px 45px rgba(255,50,100,0.7); }
+.btn-start:active { transform: scale(0.95); }
+
+.phase-indicator {
+  position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+  color: #ff88bb; font-size: 14px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 3px; text-shadow: 0 0 20px rgba(255,100,150,0.5); z-index: 10;
+}
+.instruction {
+  position: absolute; top: 50px; left: 50%; transform: translateX(-50%);
+  color: #ffaacc; font-size: 16px; text-align: center; opacity: 0.8; z-index: 10; padding: 0 20px;
+}
+.chances {
+  position: absolute; top: 78px; left: 50%; transform: translateX(-50%);
+  z-index: 10; font-size: 22px; letter-spacing: 6px; text-shadow: 0 0 15px rgba(255,50,100,0.5);
+}
+.timer {
+  position: absolute; top: 108px; left: 50%; transform: translateX(-50%);
+  z-index: 10; color: #ff88bb; font-size: 16px; font-weight: 600;
+  text-shadow: 0 0 15px rgba(255,50,100,0.3);
+}
+.timer.warning { color: #ff4444; animation: timerPulse 0.5s ease infinite; }
+@keyframes timerPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+.hearts-area { position: absolute; inset: 0; }
+
+.heart {
+  position: absolute; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  will-change: transform; z-index: 5;
+  transition: filter 0.3s, transform 0.3s;
+}
+.heart-inner {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.3s ease;
+}
+.heart:hover .heart-inner { transform: scale(1.1); }
+.heart:active .heart-inner { transform: scale(0.9); }
+.heart svg { filter: drop-shadow(0 0 8px rgba(255,50,100,0.4)); width: 100%; height: 100%; animation: gentlePulse 2s ease infinite; }
+@keyframes gentlePulse { 0%,100% { filter: drop-shadow(0 0 8px rgba(255,50,100,0.4)); } 50% { filter: drop-shadow(0 0 12px rgba(255,80,120,0.5)); } }
+
+.heart.correct svg { animation: gentlePulse 2s ease infinite, subtleHint 0.5s ease 2; }
+.heart.wrong .heart-inner { animation: shake 0.5s ease; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-12px) rotate(-5deg); } 40% { transform: translateX(12px) rotate(5deg); } 60% { transform: translateX(-8px) rotate(-3deg); } 80% { transform: translateX(8px) rotate(3deg); } }
+.heart.correct .heart-inner { animation: pop 0.6s ease forwards; }
+@keyframes pop { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.8); opacity: 0.8; } 100% { transform: scale(0); opacity: 0; } }
+.feedback { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); pointer-events: none; z-index: 20; opacity: 0; transition: opacity 0.3s; text-align: center; }
+.feedback.show { opacity: 1; }
+.feedback.wrong-text { color: #ff4466; font-size: 28px; font-weight: bold; text-shadow: 0 0 30px rgba(255,50,50,0.6); }
+
+/* Confetti */
+.confetti-container { position: absolute; inset: 0; pointer-events: none; z-index: 25; overflow: hidden; }
+.confetti-piece { position: absolute; width: 10px; height: 10px; opacity: 0; animation: confettiFall 1.5s ease forwards; }
+@keyframes confettiFall { 0% { opacity: 1; transform: translate(0,0) rotate(0deg) scale(1); } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(var(--tr)) scale(0.2); } }
+
+.overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 30; opacity: 0; pointer-events: none; transition: opacity 0.8s ease; padding: 30px; text-align: center; }
+.overlay.show { opacity: 1; pointer-events: auto; }
+.overlay-bg { position: absolute; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); }
+.overlay-content { position: relative; z-index: 1; max-width: 500px; }
+.message-heart { font-size: 60px; margin-bottom: 20px; display: block; animation: heartBeat 1.2s ease infinite; }
+@keyframes heartBeat { 0%,100% { transform: scale(1); } 15% { transform: scale(1.3); } 30% { transform: scale(1); } 45% { transform: scale(1.2); } 60% { transform: scale(1); } }
+.overlay h2 { color: #ff88bb; font-size: 18px; font-weight: 400; line-height: 1.6; margin-bottom: 30px; text-shadow: 0 0 30px rgba(255,100,150,0.3); }
+
+.btn-next { background: linear-gradient(135deg,#ff3366,#ff6699); color: white; border: none; padding: 14px 50px; font-size: 18px; border-radius: 50px; cursor: pointer; font-weight: 600; letter-spacing: 1px; transition: transform 0.3s, box-shadow 0.3s; box-shadow: 0 4px 25px rgba(255,50,100,0.4); }
+.btn-next:hover { transform: scale(1.05); box-shadow: 0 6px 35px rgba(255,50,100,0.6); }
+.btn-next:active { transform: scale(0.95); }
+
+.btn-restart { background: transparent; color: #ff88bb; border: 2px solid #ff88bb; padding: 10px 35px; font-size: 15px; border-radius: 50px; cursor: pointer; font-weight: 600; letter-spacing: 1px; transition: all 0.3s; margin-top: 20px; }
+.btn-restart:hover { background: #ff3366; border-color: #ff3366; color: white; box-shadow: 0 4px 25px rgba(255,50,100,0.4); }
+.btn-restart:active { transform: scale(0.95); }
+
+/* Password Modal */
+.password-modal { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 35; opacity: 0; pointer-events: none; transition: opacity 0.5s ease; padding: 30px; }
+.password-modal.show { opacity: 1; pointer-events: auto; }
+.password-modal .overlay-bg { position: absolute; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); }
+.password-content { position: relative; z-index: 1; background: linear-gradient(135deg,#2d001a,#1a0011); border: 2px solid #ff6699; border-radius: 20px; padding: 30px; max-width: 380px; width: 100%; text-align: center; box-shadow: 0 0 60px rgba(255,50,100,0.3); }
+.password-content h3 { color: #ff88bb; font-size: 20px; margin-bottom: 8px; }
+.password-content p { color: #ff88aa; font-size: 14px; opacity: 0.7; margin-bottom: 20px; }
+.password-input { width: 100%; padding: 12px 16px; font-size: 18px; border: 2px solid #ff6699; border-radius: 12px; background: rgba(255,50,100,0.1); color: #ffaacc; text-align: center; outline: none; letter-spacing: 4px; }
+.password-input:focus { border-color: #ff88bb; box-shadow: 0 0 20px rgba(255,50,100,0.3); }
+.password-input::placeholder { color: rgba(255,100,150,0.3); letter-spacing: 1px; }
+.password-error { color: #ff4466; font-size: 14px; margin-top: 10px; opacity: 0; transition: opacity 0.3s; min-height: 20px; }
+.password-error.show { opacity: 1; }
+
+.final-bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+.firework { position: absolute; pointer-events: none; }
+
+.final-overlay { position: relative; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 30px; text-align: center; }
+.final-title { font-size: 48px; margin-bottom: 15px; animation: heartBeat 1.5s ease infinite; }
+.final-message { color: #ffaacc; font-size: 22px; line-height: 1.6; text-shadow: 0 0 40px rgba(255,100,150,0.5); animation: fadeInUp 1s ease 0.5s both; }
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+.final-sub { color: #ff6699; font-size: 16px; margin-top: 20px; opacity: 0.8; animation: fadeInUp 1s ease 1.5s both; }
+
+.hidden { display: none !important; }
+
+/* Music controls */
+.music-controls { position: absolute; bottom: 20px; right: 20px; z-index: 50; display: flex; align-items: center; gap: 10px; }
+.music-btn { width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgba(255,100,150,0.4); background: rgba(26,0,17,0.8); backdrop-filter: blur(8px); color: #ff88bb; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+.music-btn:hover { border-color: #ff88bb; box-shadow: 0 0 20px rgba(255,100,150,0.3); }
+.music-btn.playing { border-color: #ff6699; box-shadow: 0 0 20px rgba(255,100,150,0.5); }
+.volume-slider { width: 0; overflow: hidden; transition: width 0.3s ease; height: 4px; -webkit-appearance: none; appearance: none; background: linear-gradient(90deg,#ff3366,#ff88bb); border-radius: 4px; cursor: pointer; outline: none; }
+.volume-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #ff6699; border: 2px solid #ff88bb; cursor: pointer; }
+.music-controls:hover .volume-slider, .music-controls.show-vol .volume-slider { width: 80px; margin-left: 6px; }
+
+@media (max-width: 500px) {
+  .overlay h2 { font-size: 16px; }
+  .final-message { font-size: 18px; }
+  .btn-next { padding: 12px 40px; font-size: 16px; }
+  .music-controls { bottom: 12px; right: 12px; }
+  .music-btn { width: 38px; height: 38px; font-size: 16px; }
+  .music-controls:hover .volume-slider, .music-controls.show-vol .volume-slider { width: 60px; }
+  .password-content { padding: 20px; }
+}
+</style>
+</head>
+<body>
+
+<div class="game-container" id="game">
+  <div class="start-screen" id="startScreen">
+    <div class="start-bg-hearts" id="startBgHearts"></div>
+    <div class="start-content">
+      <span class="start-title-heart">💖</span>
+      <h1 class="start-title">Encontre o Coração</h1>
+      <p class="start-subtitle">Toque no coração verdadeiro<br>e descubra mensagens especiais</p>
+      <button class="btn-start" id="btnStart">Começar</button>
+    </div>
+  </div>
+
+  <div class="phase-indicator hidden" id="phaseIndicator">Fase 1</div>
+  <div class="instruction hidden" id="instruction">Toque no coração verdadeiro <span id="heartCountDisplay"></span></div>
+  <div class="chances hidden" id="chancesDisplay"></div>
+  <div class="timer hidden" id="timerDisplay">⏱ 60s</div>
+
+  <div class="hearts-area" id="heartsArea"></div>
+  <div class="confetti-container" id="confettiContainer"></div>
+  <div class="feedback" id="feedback"></div>
+
+  <div class="overlay" id="overlay">
+    <div class="overlay-bg"></div>
+    <div class="overlay-content">
+      <span class="message-heart">💖</span>
+      <h2 id="messageText"></h2>
+      <button class="btn-next" id="btnNext">Próxima Fase →</button>
+    </div>
+  </div>
+
+  <div class="password-modal" id="passwordModal">
+    <div class="overlay-bg"></div>
+    <div class="password-content">
+      <h3>🔒 Fase Bloqueada</h3>
+      <p>Digite a senha secreta para continuar:</p>
+      <p style="color:#ff88aa;font-size:13px;opacity:0.8;margin-bottom:15px;font-style:italic;" id="passwordHint"></p>
+      <input class="password-input" id="passwordInput" type="text" maxlength="20" placeholder="senha secreta..." autocomplete="off">
+      <button class="btn-next" id="btnPasswordSubmit" style="margin-top:15px;padding:12px 40px;font-size:16px;">🔓 Desbloquear</button>
+      <div class="password-error" id="passwordError">❌ Senha incorreta!</div>
+    </div>
+  </div>
+
+  <div class="music-controls" id="musicControls">
+    <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.05" value="0.7">
+    <button class="music-btn" id="musicBtn">🔇</button>
+  </div>
+
+  <div class="final-bg hidden" id="finalBg"></div>
+  <div class="final-overlay hidden" id="finalOverlay">
+    <div class="final-title">💖</div>
+    <div class="final-message">
+      Parabéns! Você encontrou meu coração,<br>
+      mas a verdade é que ele sempre foi seu.
+    </div>
+    <div class="final-sub">❤️ Para sempre ❤️</div>
+    <button class="btn-restart" id="btnRestart">↺ Jogar Novamente</button>
+  </div>
+</div>
+
+<script>
+const themes = [
+  { name: 'Amor', c: { p: '#ff3366', s: '#ff6699', t: '#ff88bb', b: '#1a0011', g: 'rgba(255,50,100,0.5)', h: '#ff88bb', i: '#ffaacc' } },
+  { name: 'Paixão', c: { p: '#9933ff', s: '#cc66ff', t: '#cc88ff', b: '#1a0020', g: 'rgba(150,50,255,0.5)', h: '#cc88ff', i: '#bb99ff' } },
+  { name: 'Alegria', c: { p: '#ff9900', s: '#ffcc00', t: '#ffdd88', b: '#1a1000', g: 'rgba(255,180,50,0.5)', h: '#ffdd88', i: '#ffcc66' } },
+  { name: 'Esperança', c: { p: '#00cc88', s: '#66ffaa', t: '#88ffbb', b: '#001a10', g: 'rgba(0,200,100,0.5)', h: '#88ffbb', i: '#66dd99' } },
+  { name: 'Eternidade', c: { p: '#3399ff', s: '#66ccff', t: '#88ccff', b: '#001020', g: 'rgba(50,150,255,0.5)', h: '#88ccff', i: '#99ddff' } },
+];
+
+let currentTheme = -1;
+
+function applyTheme(index) {
+  if (index === currentTheme) return;
+  currentTheme = index;
+  const t = themes[index].c;
+  let s = document.getElementById('theme-style');
+  if (!s) { s = document.createElement('style'); s.id = 'theme-style'; document.head.appendChild(s); }
+  s.textContent = `
+    .game-container { background: radial-gradient(ellipse at center, ${t.bg}33, ${t.bg}) !important; }
+    .start-screen { background: radial-gradient(ellipse at center, ${t.bg}33, ${t.bg}) !important; }
+    .btn-start, .btn-next, #btnPasswordSubmit { background: linear-gradient(135deg, ${t.p}, ${t.s}) !important; color: #000 !important; }
+    .btn-restart { color: ${t.t} !important; border-color: ${t.t} !important; }
+    .btn-restart:hover { background: ${t.p} !important; border-color: ${t.p} !important; color: #000 !important; }
+    .phase-indicator, .overlay h2, .final-message, .final-title { color: ${t.t} !important; text-shadow: 0 0 30px ${t.g} !important; }
+    .instruction, .final-sub { color: ${t.i} !important; }
+    .chances { color: ${t.t} !important; text-shadow: 0 0 15px ${t.g} !important; }
+    .timer { color: ${t.t} !important; text-shadow: 0 0 15px ${t.g} !important; }
+    .feedback.wrong-text { color: ${t.p} !important; text-shadow: 0 0 30px ${t.g} !important; }
+    .music-btn { color: ${t.t} !important; border-color: ${t.g} !important; }
+    .music-btn.playing { border-color: ${t.p} !important; box-shadow: 0 0 20px ${t.g} !important; }
+    .volume-slider { background: linear-gradient(90deg, ${t.p}, ${t.t}) !important; }
+    .volume-slider::-webkit-slider-thumb { background: ${t.p} !important; border-color: ${t.t} !important; }
+    .start-title, .btn-start { text-shadow: 0 0 40px ${t.g} !important; }
+    .btn-start { box-shadow: 0 4px 35px ${t.g} !important; }
+    .btn-start:hover { box-shadow: 0 8px 45px ${t.g} !important; }
+    .btn-next { box-shadow: 0 4px 25px ${t.g} !important; }
+    .btn-next:hover { box-shadow: 0 6px 35px ${t.g} !important; }
+    @keyframes gentlePulse { 0%,100% { filter: drop-shadow(0 0 8px ${t.g}); } 50% { filter: drop-shadow(0 0 12px ${t.s}); } }
+    .password-content { border-color: ${t.p} !important; box-shadow: 0 0 60px ${t.g} !important; background: linear-gradient(135deg, ${t.bg}66, ${t.bg}) !important; }
+    .password-content h3 { color: ${t.t} !important; }
+    .password-content p, #passwordHint { color: ${t.i} !important; }
+    .password-input { border-color: ${t.p} !important; background: ${t.g}22 !important; color: ${t.t} !important; }
+    .password-input:focus { border-color: ${t.s} !important; box-shadow: 0 0 20px ${t.g} !important; }
+    .password-error { color: ${t.p} !important; }
+  `;
+}
+
+const phases = [
+  { message: "Você ilumina meus dias.", hearts: 8, password: "" },
+  { message: "Meu lugar favorito é ao seu lado.", hearts: 12, password: "" },
+  { message: "Cada momento com você é especial.", hearts: 16, password: "amor", hint: "Dica: o que sinto por você 💕" },
+  { message: "Você é a razão do meu sorriso.", hearts: 20, password: "" },
+  { message: "Te amar é a melhor parte de mim.", hearts: 25, password: "eterno", hint: "Dica: o que nosso amor será 💖" },
+];
+
+let currentPhase = 0;
+let hearts = [];
+let correctIndex = 0;
+let canInteract = true;
+let gameStarted = false;
+let remainingChances = 5;
+const MAX_CHANCES = 5;
+let phaseTimer = null;
+let timeLeft = 20;
+let moveInterval = null;
+let moveAnimFrame = null;
+let pendingPhase = -1;
+
+const game = document.getElementById('game');
+const heartsArea = document.getElementById('heartsArea');
+
+const phaseIndicator = document.getElementById('phaseIndicator');
+const instruction = document.getElementById('instruction');
+const heartCountDisplay = document.getElementById('heartCountDisplay');
+const chancesDisplay = document.getElementById('chancesDisplay');
+const timerDisplay = document.getElementById('timerDisplay');
+const confettiContainer = document.getElementById('confettiContainer');
+const feedback = document.getElementById('feedback');
+const overlay = document.getElementById('overlay');
+const messageText = document.getElementById('messageText');
+const btnNext = document.getElementById('btnNext');
+const finalBg = document.getElementById('finalBg');
+const finalOverlay = document.getElementById('finalOverlay');
+const startScreen = document.getElementById('startScreen');
+const btnStart = document.getElementById('btnStart');
+const startBgHearts = document.getElementById('startBgHearts');
+const passwordModal = document.getElementById('passwordModal');
+const passwordInput = document.getElementById('passwordInput');
+const passwordError = document.getElementById('passwordError');
+
+function rand(min, max) { return Math.random() * (max - min) + min; }
+function randInt(min, max) { return Math.floor(rand(min, max + 1)); }
+
+function createHeartSVG(size) {
+  const t = themes[currentPhase] || themes[0];
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('width', size);
+  svg.setAttribute('height', size);
+  const gradient = document.createElementNS(svgNS, 'defs');
+  gradient.innerHTML = `<linearGradient id="hG${Math.random().toString(36).slice(2)}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:${t.c.p}" /><stop offset="100%" style="stop-color:${t.c.s}" /></linearGradient>`;
+  svg.appendChild(gradient);
+  const path = document.createElementNS(svgNS, 'path');
+  path.setAttribute('d', 'M50 88 C20 65, 0 50, 0 30 Q0 10, 25 10 Q50 10, 50 35 Q50 10, 75 10 Q100 10, 100 30 C100 50, 80 65, 50 88Z');
+  path.setAttribute('fill', `url(#${gradient.querySelector('linearGradient').id})`);
+  svg.appendChild(path);
+  return svg;
+}
+
+function spawnConfetti(cx, cy) {
+  const colors = ['#ff3366','#ff6699','#ffcc00','#66ff66','#66ccff','#ff66ff','#ff9900','#ffffff'];
+  for (let i = 0; i < 50; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    const angle = rand(0, Math.PI * 2);
+    const dist = rand(40, 180);
+    el.style.cssText = `
+      left:${cx}px; top:${cy}px; width:${rand(6,14)}px; height:${rand(6,14)}px;
+      background:${colors[randInt(0, colors.length-1)]};
+      border-radius:${rand(0,1) > 0.5 ? '50%' : '2px'};
+      --tx:${Math.cos(angle) * dist}px; --ty:${Math.sin(angle) * dist - 50}px;
+      --tr:${rand(200,720)}deg; animation-delay:${rand(0,0.3)}s;
+    `;
+    confettiContainer.appendChild(el);
+    setTimeout(() => el.remove(), 2000);
+  }
+}
+
+function startTimer() {
+  timeLeft = 60;
+  timerDisplay.textContent = `⏱ ${timeLeft}s`;
+  timerDisplay.classList.remove('warning');
+  timerDisplay.classList.remove('hidden');
+  clearInterval(phaseTimer);
+  phaseTimer = setInterval(() => {
+    timeLeft--;
+    timerDisplay.textContent = `⏱ ${timeLeft}s`;
+    if (timeLeft <= 5) timerDisplay.classList.add('warning');
+    if (timeLeft <= 0) {
+      clearInterval(phaseTimer); timerDisplay.classList.add('hidden');
+      if (canInteract) {
+        remainingChances = 0; updateChancesDisplay(); canInteract = false;
+        feedback.textContent = '⏰ Tempo acabou!';
+        feedback.className = 'feedback wrong-text show';
+        setTimeout(() => {
+          feedback.classList.remove('show');
+          startPhase(currentPhase, true);
+        }, 1200);
+      }
+    }
+  }, 1000);
+}
+
+let heartVelocities = [];
+
+function clearHeartMovement() {
+  clearInterval(moveInterval);
+  if (moveAnimFrame) { cancelAnimationFrame(moveAnimFrame); moveAnimFrame = null; }
+}
+
+function startHeartMovement() {
+  clearHeartMovement();
+  if (currentPhase < 0) return;
+  const speed = currentPhase >= 1 ? 2.5 : 1.8;
+  // Store velocity for each heart
+  heartVelocities = hearts.map(() => ({
+    vx: rand(-speed, speed),
+    vy: rand(-speed, speed)
+  }));
+
+  // Change direction periodically
+  moveInterval = setInterval(() => {
+    heartVelocities.forEach((v) => {
+      v.vx += rand(-0.8, 0.8);
+      v.vy += rand(-0.8, 0.8);
+      const maxV = currentPhase >= 1 ? 4 : 3;
+      v.vx = Math.max(-maxV, Math.min(maxV, v.vx));
+      v.vy = Math.max(-maxV, Math.min(maxV, v.vy));
+    });
+  }, 800);
+
+  // Smooth movement on animation frame
+  let lastTime = 0;
+  function moveHearts(time) {
+    if (!lastTime) lastTime = time;
+    const dt = Math.min((time - lastTime) / 16, 3);
+    lastTime = time;
+    hearts.forEach((el, i) => {
+      if (!el || el.classList.contains('correct')) return;
+      if (!heartVelocities[i]) return;
+      let x = parseFloat(el.style.left) + heartVelocities[i].vx * dt;
+      let y = parseFloat(el.style.top) + heartVelocities[i].vy * dt;
+      const maxW = game.offsetWidth - parseFloat(el.style.width) - 10;
+      const maxH = game.offsetHeight - parseFloat(el.style.height) - 70;
+      if (x < 10 || x > maxW) heartVelocities[i].vx *= -1;
+      if (y < 70 || y > maxH) heartVelocities[i].vy *= -1;
+      x = Math.max(10, Math.min(maxW, x));
+      y = Math.max(70, Math.min(maxH, y));
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+    });
+    moveAnimFrame = requestAnimationFrame(moveHearts);
+  }
+  moveAnimFrame = requestAnimationFrame(moveHearts);
+}
+
+function startPhase(phaseIndex, bypassPassword) {
+  if (phaseIndex >= phases.length) { showFinal(); return; }
+  if (!bypassPassword && phaseIndex > 0 && phases[phaseIndex].password) {
+    pendingPhase = phaseIndex;
+    showPasswordModal();
+    return;
+  }
+
+  const phase = phases[phaseIndex];
+  currentPhase = phaseIndex;
+  canInteract = true;
+  clearInterval(phaseTimer); clearHeartMovement();
+  hearts = []; heartVelocities = [];
+  heartsArea.innerHTML = '';
+  overlay.classList.remove('show'); feedback.classList.remove('show'); feedback.textContent = '';
+  passwordModal.classList.remove('show');
+
+  phaseIndicator.textContent = `Fase ${phaseIndex + 1} — ${themes[phaseIndex].name}`;
+  applyTheme(phaseIndex);
+  remainingChances = MAX_CHANCES;
+  updateChancesDisplay(); chancesDisplay.classList.remove('hidden');
+  const count = Math.min(phase.hearts + phaseIndex * 2, 20);
+  heartCountDisplay.textContent = `(${count} corações)`;
+
+  correctIndex = randInt(0, count - 1);
+  const containerRect = game.getBoundingClientRect();
+  const maxW = containerRect.width || 800;
+  const maxH = containerRect.height || 900;
+  let heartSize = Math.min(60, Math.max(35, (maxW * maxH) / (count * 350)));
+  heartSize = Math.min(heartSize, 70);
+  const padding = heartSize + 10;
+  const areaW = maxW - padding * 2;
+  const areaH = maxH - 160 - padding;
+  const marginTop = 100;
+  const positions = [];
+  const minDist = heartSize * 0.8;
+
+  for (let i = 0; i < count; i++) {
+    let attempts = 0, x, y, ok;
+    do {
+      x = padding + rand(0, areaW);
+      y = marginTop + rand(0, areaH);
+      ok = true;
+      for (const p of positions) { if (Math.hypot(x - p.x, y - p.y) < minDist) { ok = false; break; } }
+      attempts++;
+    } while (!ok && attempts < 50);
+    positions.push({ x, y });
+
+    const el = document.createElement('div');
+    el.className = 'heart';
+    el.style.width = heartSize + 'px';
+    el.style.height = heartSize + 'px';
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.dataset.index = i;
+
+    const inner = document.createElement('div');
+    inner.className = 'heart-inner';
+    inner.appendChild(createHeartSVG('100%'));
+    el.appendChild(inner);
+
+    el.addEventListener('click', () => onHeartClick(i));
+    el.addEventListener('touchstart', (e) => { e.preventDefault(); onHeartClick(i); }, { passive: false });
+
+    heartsArea.appendChild(el);
+    hearts.push(el);
+  }
+
+  startTimer();
+  startHeartMovement();
+}
+
+function updateChancesDisplay() {
+  let str = '';
+  for (let i = 0; i < MAX_CHANCES; i++) str += i < remainingChances ? '❤️' : '🖤';
+  chancesDisplay.textContent = str;
+}
+
+function showHint() {
+  if (!hearts[correctIndex]) return;
+  hearts[correctIndex].style.transition = 'filter 0.3s, transform 0.3s';
+  hearts[correctIndex].style.filter = 'drop-shadow(0 0 30px rgba(255,200,100,0.9)) brightness(1.4)';
+  hearts[correctIndex].style.transform = 'scale(1.15)';
+  setTimeout(() => {
+    if (hearts[correctIndex]) {
+      hearts[correctIndex].style.filter = '';
+      hearts[correctIndex].style.transform = '';
+    }
+  }, 1200);
+}
+
+function onHeartClick(index) {
+  if (!canInteract) return;
+
+  const el = hearts[index];
+  const rect = el.getBoundingClientRect();
+  const gameRect = game.getBoundingClientRect();
+  const cx = rect.left - gameRect.left + rect.width / 2;
+  const cy = rect.top - gameRect.top + rect.height / 2;
+
+  if (index === correctIndex) {
+    canInteract = false;
+    clearInterval(phaseTimer); timerDisplay.classList.add('hidden');
+    clearHeartMovement(); chancesDisplay.classList.add('hidden');
+    spawnConfetti(cx, cy);
+    el.classList.add('correct');
+    playCorrectSound();
+    setTimeout(() => { showMessage(phases[currentPhase].message); }, 600);
+  } else {
+    remainingChances--; updateChancesDisplay();
+    el.classList.add('wrong');
+    playWrongSound();
+
+    if (remainingChances === 2) {
+      feedback.textContent = '🔍 Dica: o verdadeiro vai brilhar...';
+      feedback.className = 'feedback wrong-text show';
+      setTimeout(() => { feedback.classList.remove('show'); }, 1500);
+      setTimeout(() => showHint(), 1600);
+    } else {
+      feedback.textContent = '❌ Tente novamente!';
+      feedback.className = 'feedback wrong-text show';
+      setTimeout(() => { feedback.classList.remove('show'); }, 500);
+    }
+
+    setTimeout(() => { el.classList.remove('wrong'); }, 500);
+    if (remainingChances <= 0) {
+      canInteract = false;
+      clearHeartMovement();
+      setTimeout(() => {
+        feedback.textContent = '😢 Suas chances acabaram!';
+        feedback.className = 'feedback wrong-text show';
+        setTimeout(() => {
+          feedback.classList.remove('show');
+          startPhase(currentPhase, true);
+        }, 1200);
+      }, 500);
+    }
+  }
+}
+
+function playMessageMusic() {
+  initAudio(); const now = audioCtx.currentTime;
+  const melody = [523,659,784,1047,784,659,523,659,880,659,784,659,523,587,659,784];
+  melody.forEach((freq,i) => {
+    const t = now + i * 0.2;
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(i < 4 ? 0.25 : 0.18, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+    osc.connect(gain); gain.connect(musicGain);
+    osc.start(t); osc.stop(t + 0.35);
+  });
+  [262,330,392,262].forEach((freq,i) => {
+    const t = now + i * 0.8;
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sine'; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.12, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+    osc.connect(gain); gain.connect(musicGain);
+    osc.start(t); osc.stop(t + 0.7);
+  });
+}
+
+function showMessage(msg) {
+  messageText.textContent = msg;
+  overlay.classList.add('show');
+  playMessageMusic();
+}
+
+function checkPassword() {
+  const phase = phases[pendingPhase];
+  if (!phase || !phase.password) return;
+  if (passwordInput.value.toLowerCase().trim() === phase.password) {
+    passwordModal.classList.remove('show');
+    startPhase(pendingPhase, true);
+  } else {
+    passwordError.classList.add('show');
+    passwordInput.value = ''; passwordInput.focus();
+    passwordInput.style.borderColor = '#ff4466';
+    setTimeout(() => { passwordInput.style.borderColor = '#ff6699'; }, 600);
+  }
+}
+
+function showPasswordModal() {
+  passwordModal.classList.add('show');
+  document.getElementById('passwordHint').textContent = phases[pendingPhase].hint || '';
+  passwordInput.value = ''; passwordError.classList.remove('show');
+  setTimeout(() => passwordInput.focus(), 300);
+  passwordInput.onkeydown = (e) => { if (e.key === 'Enter') checkPassword(); };
+}
+
+document.getElementById('btnPasswordSubmit').addEventListener('click', checkPassword);
+
+btnNext.addEventListener('click', () => {
+  if (currentPhase + 1 >= phases.length) {
+    overlay.classList.remove('show');
+    setTimeout(() => showFinal(), 400);
+  } else {
+    startPhase(currentPhase + 1);
+  }
+});
+
+function launchFirework(x, y) {
+  const colors = ['#ff3366','#ff6699','#ffcc00','#66ff66','#66ccff','#ff66ff','#ff9900','#ffffff'];
+  const count = randInt(20, 40);
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('div');
+    el.className = 'firework';
+    const angle = rand(0, Math.PI * 2);
+    const speed = rand(40, 150);
+    const size = rand(4, 10);
+    el.style.cssText = `left:${x}px; top:${y}px; width:${size}px; height:${size}px; background:${colors[randInt(0, colors.length-1)]}; border-radius:50%; pointer-events:none;`;
+    finalBg.appendChild(el);
+    el.animate([
+      { transform: 'translate(0,0) scale(1)', opacity: 1 },
+      { transform: `translate(${Math.cos(angle)*speed}px, ${Math.sin(angle)*speed}px) scale(0.2)`, opacity: 0 }
+    ], { duration: rand(800, 1500), easing: 'ease-out' }).onfinish = () => el.remove();
+  }
+}
+
+function playFinalMusic() {
+  initAudio(); const now = audioCtx.currentTime;
+  const melody = [523,659,784,1047,784,659,523,659,784,1047,1175,1319,1047,784,659,523,659,784,1047,784,659,523,440,523];
+  melody.forEach((freq,i) => {
+    const t = now + i * 0.25;
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = i % 3 === 0 ? 'triangle' : (i % 3 === 1 ? 'sine' : 'square');
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(i < 8 ? 0.2 : 0.15, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+    osc.connect(gain); gain.connect(musicGain);
+    osc.start(t); osc.stop(t + 0.5);
+  });
+  [262,330,392,523,392,330,262,196].forEach((freq,i) => {
+    const t = now + i * 0.5;
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sine'; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.12, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+    osc.connect(gain); gain.connect(musicGain);
+    osc.start(t); osc.stop(t + 0.7);
+  });
+}
+
+function showFinal() {
+  heartsArea.classList.add('hidden'); phaseIndicator.classList.add('hidden');
+  instruction.classList.add('hidden'); chancesDisplay.classList.add('hidden');
+  timerDisplay.classList.add('hidden');
+  clearInterval(phaseTimer); clearHeartMovement();
+  overlay.classList.remove('show');
+  finalBg.classList.remove('hidden'); finalOverlay.classList.remove('hidden');
+  setTimeout(() => playFinalMusic(), 500);
+
+  for (let i = 0; i < 8; i++) {
+    setTimeout(() => {
+      launchFirework(rand(50, game.offsetWidth - 50), rand(50, game.offsetHeight * 0.6));
+    }, i * 600 + rand(0, 400));
+  }
+  setInterval(() => {
+    launchFirework(rand(50, game.offsetWidth - 50), rand(50, game.offsetHeight * 0.6));
+  }, 3000);
+}
+
+function createStartBgHearts() {
+  const emojis = ['❤️','💖','💗','💕','💘'];
+  for (let i = 0; i < 25; i++) {
+    const el = document.createElement('div');
+    el.className = 'start-bg-heart';
+    el.textContent = emojis[randInt(0, emojis.length-1)];
+    el.style.cssText = `font-size:${rand(14,32)}px;left:${rand(0,95)}%;animation-duration:${rand(10,20)}s;animation-delay:${rand(0,10)}s;`;
+    startBgHearts.appendChild(el);
+  }
+}
+
+function playStartSound() {
+  initAudio(); const now = audioCtx.currentTime;
+  [523,659,784,1047,784,659,523].forEach((freq,i) => {
+    const t = now + i * 0.1;
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'triangle'; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.25, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    osc.connect(gain); gain.connect(musicGain);
+    osc.start(t); osc.stop(t + 0.3);
+  });
+}
+
+btnStart.addEventListener('click', () => {
+  if (gameStarted) return;
+  gameStarted = true; playStartSound();
+  startMusic();
+  btnStart.textContent = '▶'; btnStart.disabled = true;
+  applyTheme(0);
+  startScreen.classList.add('hidden');
+  phaseIndicator.classList.remove('hidden'); instruction.classList.remove('hidden'); chancesDisplay.classList.remove('hidden');
+  setTimeout(() => startPhase(0, false), 500);
+});
+
+function restartGame() {
+  currentPhase = 0; gameStarted = false; hearts = []; remainingChances = MAX_CHANCES;
+  clearInterval(phaseTimer); clearHeartMovement();
+  heartsArea.innerHTML = ''; confettiContainer.innerHTML = ''; finalBg.innerHTML = '';
+  finalBg.classList.add('hidden'); finalOverlay.classList.add('hidden');
+  heartsArea.classList.remove('hidden'); overlay.classList.remove('show');
+  passwordModal.classList.remove('show');
+  chancesDisplay.classList.add('hidden'); timerDisplay.classList.add('hidden');
+  startScreen.classList.remove('hidden');
+  phaseIndicator.classList.add('hidden'); instruction.classList.add('hidden');
+
+  currentTheme = -1;
+  let s = document.getElementById('theme-style');
+  if (s) s.remove();
+  btnStart.textContent = 'Começar'; btnStart.disabled = false;
+}
+
+document.getElementById('btnRestart').addEventListener('click', restartGame);
+createStartBgHearts();
+
+// ===== Music System =====
+let audioCtx = null, musicGain = null, bgGain = null, musicPlaying = false, musicTimeout = null;
+const musicBtn = document.getElementById('musicBtn');
+const volumeSlider = document.getElementById('volumeSlider');
+const musicControls = document.getElementById('musicControls');
+
+const melodyNotes = [261.63, 293.66, 329.63, 392.00, 440.00, 392.00, 329.63, 293.66, 261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 261.63, 293.66];
+const chordNotes = [[130.81, 261.63, 392.00], [146.83, 293.66, 440.00], [164.81, 329.63, 493.88], [146.83, 293.66, 440.00], [130.81, 261.63, 392.00], [110.00, 220.00, 349.23], [98.00, 196.00, 329.63], [110.00, 220.00, 349.23]];
+let noteIndex = 0, chordIndex = 0;
+
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  musicGain = audioCtx.createGain();
+  musicGain.gain.value = volumeSlider.value * 0.5;
+  musicGain.connect(audioCtx.destination);
+  bgGain = audioCtx.createGain();
+  bgGain.gain.value = 1;
+  bgGain.connect(musicGain);
+}
+
+function playNote(freq, duration, time, type, gainMult) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = type || 'triangle'; osc.frequency.value = freq;
+  gain.gain.setValueAtTime((gainMult || 1) * 0.5, time);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+  osc.connect(gain); gain.connect(bgGain);
+  osc.start(time); osc.stop(time + duration);
+}
+
+function playWrongSound() {
+  initAudio(); const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = 'sawtooth'; osc.frequency.setValueAtTime(250, now);
+  osc.frequency.exponentialRampToValueAtTime(80, now + 0.35);
+  gain.gain.setValueAtTime(0.3, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+  osc.connect(gain); gain.connect(musicGain);
+  osc.start(now); osc.stop(now + 0.35);
+}
+
+function playCorrectSound() {
+  initAudio(); const now = audioCtx.currentTime;
+  [523,659,784,1047].forEach((freq,i) => {
+    const t = now + i * 0.12;
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'triangle'; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.35, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+    osc.connect(gain); gain.connect(musicGain);
+    osc.start(t); osc.stop(t + 0.5);
+  });
+}
+
+function scheduleNext() {
+  if (!musicPlaying || !audioCtx) return;
+  const now = audioCtx.currentTime, tempo = 0.65;
+  for (let i = 0; i < 4; i++) {
+    const nt = now + i * tempo;
+    playNote(melodyNotes[(noteIndex + i) % melodyNotes.length], tempo * 0.85, nt, 'sine', 0.7);
+    const chord = chordNotes[(chordIndex + Math.floor(i/2)) % chordNotes.length];
+    for (const cf of chord) playNote(cf, tempo * 2.4, nt + 0.08, 'sine', 0.5);
+  }
+  noteIndex = (noteIndex + 4) % melodyNotes.length;
+  chordIndex = (chordIndex + 2) % chordNotes.length;
+  musicTimeout = setTimeout(scheduleNext, (tempo * 4 - 0.06) * 1000);
+}
+
+function startMusic() {
+  if (musicPlaying) return;
+  initAudio(); musicPlaying = true;
+  musicBtn.textContent = '🎵'; musicBtn.classList.add('playing');
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (bgGain && bgGain._disconnected) { bgGain.connect(musicGain); bgGain._disconnected = false; }
+  scheduleNext();
+}
+
+function toggleMusic() {
+  if (musicPlaying) {
+    musicPlaying = false; clearTimeout(musicTimeout);
+    musicBtn.textContent = '🔇'; musicBtn.classList.remove('playing');
+    if (bgGain) { bgGain.disconnect(); bgGain._disconnected = true; }
+  } else {
+    startMusic();
+  }
+}
+
+volumeSlider.addEventListener('input', () => { if (musicGain) musicGain.gain.value = volumeSlider.value * 0.5; });
+musicBtn.addEventListener('click', toggleMusic);
+musicControls.addEventListener('mouseenter', () => musicControls.classList.add('show-vol'));
+musicControls.addEventListener('mouseleave', () => { if (!window.matchMedia('(hover: none)').matches) musicControls.classList.remove('show-vol'); });
+musicBtn.addEventListener('touchstart', (e) => { if (!musicPlaying) return; musicControls.classList.toggle('show-vol'); });
+</script>
+</body>
+</html>
