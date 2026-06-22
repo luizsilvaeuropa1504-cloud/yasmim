@@ -588,19 +588,18 @@ function onHeartClick(index) {
 
 function playMessageMusic() {
   initAudio(); const now = audioCtx.currentTime;
-  const melody = [523,659,784,1047,784,659,523,659,880,659,784,659,523,587,659,784];
+  const melody = [440.00, 523.25, 659.25, 880.00, 659.25, 523.25, 440.00, 523.25, 659.25, 523.25, 440.00, 392.00, 440.00, 523.25, 440.00, 392.00];
   melody.forEach((freq,i) => {
-    const t = now + i * 0.2;
+    const t = now + i * 0.22;
     const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-    osc.type = i % 2 === 0 ? 'triangle' : 'sine';
-    osc.frequency.value = freq;
+    osc.type = 'sine'; osc.frequency.value = freq;
     gain.gain.setValueAtTime(i < 4 ? 0.25 : 0.18, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
     osc.connect(gain); gain.connect(musicGain);
     osc.start(t); osc.stop(t + 0.35);
   });
-  [262,330,392,262].forEach((freq,i) => {
-    const t = now + i * 0.8;
+  [220.00, 261.63, 329.63, 220.00].forEach((freq,i) => {
+    const t = now + i * 0.88;
     const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
     osc.type = 'sine'; osc.frequency.value = freq;
     gain.gain.setValueAtTime(0.12, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
@@ -668,19 +667,18 @@ function launchFirework(x, y) {
 
 function playFinalMusic() {
   initAudio(); const now = audioCtx.currentTime;
-  const melody = [523,659,784,1047,784,659,523,659,784,1047,1175,1319,1047,784,659,523,659,784,1047,784,659,523,440,523];
+  const melody = [440.00, 523.25, 659.25, 880.00, 659.25, 523.25, 440.00, 523.25, 659.25, 880.00, 1046.50, 1174.66, 880.00, 659.25, 523.25, 440.00, 523.25, 659.25, 880.00, 659.25, 523.25, 440.00, 392.00, 440.00];
   melody.forEach((freq,i) => {
-    const t = now + i * 0.25;
+    const t = now + i * 0.28;
     const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-    osc.type = i % 3 === 0 ? 'triangle' : (i % 3 === 1 ? 'sine' : 'square');
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(i < 8 ? 0.2 : 0.15, t);
+    osc.type = 'sine'; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(i < 8 ? 0.22 : 0.16, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
     osc.connect(gain); gain.connect(musicGain);
     osc.start(t); osc.stop(t + 0.5);
   });
-  [262,330,392,523,392,330,262,196].forEach((freq,i) => {
-    const t = now + i * 0.5;
+  [220.00, 261.63, 329.63, 440.00, 329.63, 261.63, 220.00, 196.00].forEach((freq,i) => {
+    const t = now + i * 0.56;
     const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
     osc.type = 'sine'; osc.frequency.value = freq;
     gain.gain.setValueAtTime(0.12, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
@@ -721,13 +719,13 @@ function createStartBgHearts() {
 
 function playStartSound() {
   initAudio(); const now = audioCtx.currentTime;
-  [523,659,784,1047,784,659,523].forEach((freq,i) => {
-    const t = now + i * 0.1;
+  [440.00, 523.25, 659.25, 880.00, 659.25, 523.25, 440.00].forEach((freq,i) => {
+    const t = now + i * 0.12;
     const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-    osc.type = 'triangle'; osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.25, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    osc.type = 'sine'; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.25, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
     osc.connect(gain); gain.connect(musicGain);
-    osc.start(t); osc.stop(t + 0.3);
+    osc.start(t); osc.stop(t + 0.35);
   });
 }
 
@@ -763,92 +761,72 @@ document.getElementById('btnRestart').addEventListener('click', restartGame);
 createStartBgHearts();
 
 // ===== Music System =====
-let audioCtx = null, musicGain = null, bgGain = null, musicPlaying = false, musicTimeout = null;
+let audioCtx = null, musicGain = null, musicPlaying = false;
 const musicBtn = document.getElementById('musicBtn');
 const volumeSlider = document.getElementById('volumeSlider');
 const musicControls = document.getElementById('musicControls');
 
-const melodyNotes = [261.63, 293.66, 329.63, 392.00, 440.00, 392.00, 329.63, 293.66, 261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 261.63, 293.66];
-const chordNotes = [[130.81, 261.63, 392.00], [146.83, 293.66, 440.00], [164.81, 329.63, 493.88], [146.83, 293.66, 440.00], [130.81, 261.63, 392.00], [110.00, 220.00, 349.23], [98.00, 196.00, 329.63], [110.00, 220.00, 349.23]];
-let noteIndex = 0, chordIndex = 0;
+// ===== MP3 Background Music =====
+const bgAudio = new Audio('senorita.mp3');
+bgAudio.loop = true;
 
 function initAudio() {
   if (audioCtx) return;
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   musicGain = audioCtx.createGain();
-  musicGain.gain.value = volumeSlider.value * 0.5;
+  musicGain.gain.value = volumeSlider.value * 0.7;
   musicGain.connect(audioCtx.destination);
-  bgGain = audioCtx.createGain();
-  bgGain.gain.value = 1;
-  bgGain.connect(musicGain);
-}
-
-function playNote(freq, duration, time, type, gainMult) {
-  if (!audioCtx) return;
-  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-  osc.type = type || 'triangle'; osc.frequency.value = freq;
-  gain.gain.setValueAtTime((gainMult || 1) * 0.5, time);
-  gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
-  osc.connect(gain); gain.connect(bgGain);
-  osc.start(time); osc.stop(time + duration);
 }
 
 function playWrongSound() {
   initAudio(); const now = audioCtx.currentTime;
-  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-  osc.type = 'sawtooth'; osc.frequency.setValueAtTime(250, now);
-  osc.frequency.exponentialRampToValueAtTime(80, now + 0.35);
-  gain.gain.setValueAtTime(0.3, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-  osc.connect(gain); gain.connect(musicGain);
-  osc.start(now); osc.stop(now + 0.35);
+  [329.63, 293.66].forEach((freq,i) => {
+    const t = now + i * 0.15;
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sine'; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.3, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    osc.connect(gain); gain.connect(musicGain);
+    osc.start(t); osc.stop(t + 0.3);
+  });
 }
 
 function playCorrectSound() {
   initAudio(); const now = audioCtx.currentTime;
-  [523,659,784,1047].forEach((freq,i) => {
-    const t = now + i * 0.12;
+  [440.00, 523.25, 659.25, 880.00].forEach((freq,i) => {
+    const t = now + i * 0.1;
     const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-    osc.type = 'triangle'; osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.35, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+    osc.type = 'sine'; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.35, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
     osc.connect(gain); gain.connect(musicGain);
-    osc.start(t); osc.stop(t + 0.5);
+    osc.start(t); osc.stop(t + 0.4);
   });
-}
-
-function scheduleNext() {
-  if (!musicPlaying || !audioCtx) return;
-  const now = audioCtx.currentTime, tempo = 0.65;
-  for (let i = 0; i < 4; i++) {
-    const nt = now + i * tempo;
-    playNote(melodyNotes[(noteIndex + i) % melodyNotes.length], tempo * 0.85, nt, 'sine', 0.7);
-    const chord = chordNotes[(chordIndex + Math.floor(i/2)) % chordNotes.length];
-    for (const cf of chord) playNote(cf, tempo * 2.4, nt + 0.08, 'sine', 0.5);
-  }
-  noteIndex = (noteIndex + 4) % melodyNotes.length;
-  chordIndex = (chordIndex + 2) % chordNotes.length;
-  musicTimeout = setTimeout(scheduleNext, (tempo * 4 - 0.06) * 1000);
 }
 
 function startMusic() {
   if (musicPlaying) return;
-  initAudio(); musicPlaying = true;
+  initAudio();
+  musicPlaying = true;
   musicBtn.textContent = '🎵'; musicBtn.classList.add('playing');
   if (audioCtx.state === 'suspended') audioCtx.resume();
-  if (bgGain && bgGain._disconnected) { bgGain.connect(musicGain); bgGain._disconnected = false; }
-  scheduleNext();
+  bgAudio.currentTime = 0;
+  bgAudio.volume = volumeSlider.value;
+  bgAudio.play().catch(() => {});
 }
 
 function toggleMusic() {
   if (musicPlaying) {
-    musicPlaying = false; clearTimeout(musicTimeout);
+    musicPlaying = false;
     musicBtn.textContent = '🔇'; musicBtn.classList.remove('playing');
-    if (bgGain) { bgGain.disconnect(); bgGain._disconnected = true; }
+    bgAudio.pause();
   } else {
     startMusic();
   }
 }
 
-volumeSlider.addEventListener('input', () => { if (musicGain) musicGain.gain.value = volumeSlider.value * 0.5; });
+volumeSlider.addEventListener('input', () => {
+  if (musicGain) musicGain.gain.value = volumeSlider.value * 0.7;
+  bgAudio.volume = volumeSlider.value;
+});
 musicBtn.addEventListener('click', toggleMusic);
 musicControls.addEventListener('mouseenter', () => musicControls.classList.add('show-vol'));
 musicControls.addEventListener('mouseleave', () => { if (!window.matchMedia('(hover: none)').matches) musicControls.classList.remove('show-vol'); });
